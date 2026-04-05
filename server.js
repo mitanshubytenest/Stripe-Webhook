@@ -48,6 +48,16 @@ const express = require("express");
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 
 const app = express();
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
+
+app.get("/", (req, res) => {
+  res.send("Webhook server running ✅");
+});
+
 app.post(
   "/stripe-webhook",
   express.raw({ type: "application/json" }),
