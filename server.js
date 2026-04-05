@@ -1,67 +1,15 @@
-/*require("dotenv").config();
-
-const express = require("express");
-const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
-
-const app = express();
-
-app.post("/stripe-webhook", express.raw({ type: "application/json" }), (req, res) => {
-  const sig = req.headers["stripe-signature"];
-
-  let event;
-
-  try {
-    event = stripe.webhooks.constructEvent(
-      req.body,
-      sig,
-      process.env.STRIPE_WEBHOOK_SECRET
-    );
-  } catch (err) {
-    console.error("Webhook Error:", err.message);
-    return res.status(400).send(`Webhook Error: ${err.message}`);
-  }
-
-  console.log("Event type:", event.type);
-
-  if (event.type === "checkout.session.completed") {
-    console.log("Payment successful");
-  }
-
-  res.json({ received: true });
-});
-
-app.get("/", (req, res) => {
-  res.send("Stripe Webhook Running");
-});
-
-const PORT = process.env.PORT || 3000;
-
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
-
-*/
-
 require("dotenv").config();
 
 const express = require("express");
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
+const axios = require("axios");
 
 const app = express();
-
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
-
-app.get("/", (req, res) => {
-  res.send("Webhook server running ✅");
-});
 
 app.post(
   "/stripe-webhook",
   express.raw({ type: "application/json" }),
-  (req, res) => {
+  async (req, res) => {
     const sig = req.headers["stripe-signature"];
 
     let event;
@@ -79,6 +27,40 @@ app.post(
 
     console.log("Event:", event.type);
 
+    // ✅ ONLY trigger on success
+    if (event.type === "payment_intent.succeeded") {
+      console.log("✅ Payment successful");
+
+      try {
+        await axios.post(
+          "https://opoy.b4a.io/functions/stripeWebhook",
+          {
+            stripe_event: event, // send full event
+          },
+          {
+            headers: {
+              "X-Parse-Application-Id": "AcBB2tKD8bHB8OgKb1AX3qSwnO9ML8ALUEY0sNMX",
+              "X-Parse-REST-API-Key": "FQMayDdD3JdtW9YBWSnyolfcXSP8BndmTo4L6rjl",
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        console.log("✅ Data sent to Back4App");
+      } catch (error) {
+        console.error("❌ Error sending to Back4App:", error.message);
+      }
+    }
+
     res.json({ received: true });
   }
 );
+
+app.get("/", (req, res) => {
+  res.send("Webhook server running ✅");
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
