@@ -28,7 +28,8 @@ app.post(
     console.log("Event:", event.type);
 
     // ✅ ONLY trigger on success
-    if (event.type === "payment_intent.succeeded") {
+    //event.type === "payment_intent.succeeded" ||
+    if (event.type === "checkout.session.completed") {
       console.log("✅ Payment successful");
 
       try {
