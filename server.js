@@ -27,10 +27,18 @@ app.post(
 
     console.log("Event:", event.type);
 
-    // ✅ ONLY trigger on success
-    //event.type === "payment_intent.succeeded" ||
-    if (event.type === "checkout.session.completed") {
-      console.log("✅ Payment successful");
+    // ✅ ONLY trigger on these events
+    const targetEvents = [
+      "checkout.session.completed",
+      "customer.subscription.updated",
+      "invoice.paid",
+      "subscription_schedule.completed",
+      "invoice.payment_succeeded",
+      "invoice.payment_failed"
+    ];
+
+    if (targetEvents.includes(event.type)) {
+      console.log("✅ Processing webhook event");
 
       try {
         await axios.post(
